@@ -1,0 +1,25 @@
+# Build target & binaries
+/target/
+*.exe
+totp-reader.exe
+*.pdb
+
+# Local Storage & Secrets (NEVER COMMIT)
+accounts.json
+*.bak
+*.corrupted.bak
+.env
+.env.*
+*.env
+
+# Local OTP Images & QR code scans
+*.png
+*.jpg
+*.jpeg
+*.bmp
+*.webp
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+*.log
