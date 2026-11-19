@@ -33,7 +33,18 @@ pub fn handle_cli_args(args: &[String]) -> bool {
             true
         }
         "--list" | "-l" | "list" => {
-            list_accounts();
+            let is_json = args.iter().any(|a| a == "--json");
+            list_accounts(is_json);
+            true
+        }
+        "--install" | "install" => {
+            match crate::installer::perform_full_installation() {
+                Ok(msg) => println!("Success: {msg}"),
+                Err(e) => {
+                    eprintln!("Installation error: {e}");
+                    std::process::exit(1);
+                }
+            }
             true
         }
         "--paste" | "--clipboard" | "paste" | "clipboard" => {
@@ -89,7 +100,8 @@ fn print_help() {
     println!("  totp-reader -c, --code [filter|#]     Print the current TOTP code to stdout");
     println!("  totp-reader --copy [filter|#]         Copy current TOTP code to Windows clipboard");
     println!("  totp-reader -w, --watch [filter|#]    Live terminal countdown and TOTP display");
-    println!("  totp-reader -l, --list                List all saved accounts and current codes");
+    println!("  totp-reader -l, --list [--json]       List all saved accounts (optional JSON output)");
+    println!("  totp-reader --install                 Install CLI to User PATH & register Agent Skills");
     println!("  totp-reader --paste                   Scan QR image or otpauth URL from clipboard");
     println!("  totp-reader -s, --scan <img.png>      Scan QR code from image and save account");
     println!("  totp-reader -a, --add <iss> <acc> <sec> Add secret manually");
@@ -157,8 +169,45 @@ fn copy_code(filter: Option<&str>) {
     }
 }
 
-fn list_accounts() {
+fn list_accounts(json_format: bool) {
     let accounts = load_accounts();
+    if json_format {
+        #[derive(serde::Serialize)]
+        struct AccountJson {
+            id: String,
+            issuer: String,
+            account_name: String,
+            code: Option<String>,
+            remaining_seconds: Option<u64>,
+            period: u64,
+            digits: u32,
+        }
+
+        let list: Vec<AccountJson> = accounts
+            .iter()
+            .map(|a| {
+                let (code, rem) = match a.generate_current() {
+                    Ok((c, r, _)) => (Some(c), Some(r)),
+                    Err(_) => (None, None),
+                };
+                AccountJson {
+                    id: a.id.clone(),
+                    issuer: a.issuer.clone(),
+                    account_name: a.account_name.clone(),
+                    code,
+                    remaining_seconds: rem,
+                    period: a.period,
+                    digits: a.digits,
+                }
+            })
+            .collect();
+
+        if let Ok(json) = serde_json::to_string_pretty(&list) {
+            println!("{json}");
+        }
+        return;
+    }
+
     if accounts.is_empty() {
         println!("No accounts saved.");
         return;

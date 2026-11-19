@@ -112,13 +112,24 @@ impl eframe::App for TotpApp {
                         self.show_add_dialog = !self.show_add_dialog;
                     }
 
-                    if ui.button("📁 Scan QR Image...").clicked() {
+                    if ui.button("📁 Scan QR...").clicked() {
                         if let Some(path) = rfd::FileDialog::new()
                             .add_filter("Image Files", &["png", "jpg", "jpeg", "bmp", "webp"])
                             .pick_file()
                         {
                             if let Some(p_str) = path.to_str() {
                                 self.scan_file_path(p_str);
+                            }
+                        }
+                    }
+
+                    if ui.button("⚡ Install CLI").on_hover_text("Install CLI to PATH & register Agent Skills for AI agents").clicked() {
+                        match crate::installer::perform_full_installation() {
+                            Ok(msg) => {
+                                self.set_status(format!("✓ {}", msg), egui::Color32::from_rgb(52, 211, 153));
+                            }
+                            Err(e) => {
+                                self.set_status(format!("Installation failed: {e}"), egui::Color32::from_rgb(248, 113, 113));
                             }
                         }
                     }

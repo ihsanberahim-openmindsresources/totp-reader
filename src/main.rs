@@ -1,5 +1,6 @@
 mod cli;
 mod gui;
+mod installer;
 mod qr;
 mod storage;
 mod totp;

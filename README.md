@@ -23,6 +23,22 @@ A lightweight, standalone, offline Two-Factor Authentication (TOTP) application 
 
 ---
 
+## 📥 Downloads & Installation
+
+No build tools or command line knowledge required! Download the pre-compiled binary for your system directly from the [GitHub Releases](https://github.com/ihsanberahim/totp-reader/releases):
+
+- **Windows**: Download `totp-reader-windows-x86_64.zip`, extract, and launch `totp-reader.exe`.
+- **macOS**: Download `totp-reader-macos-arm64.tar.gz` (Apple Silicon M1/M2/M3) or `totp-reader-macos-x86_64.tar.gz` (Intel).
+- **Linux**: Download `totp-reader-linux-x86_64.tar.gz`.
+
+### ⚡ 1-Click CLI & AI Agent Integration
+To use `totp-reader` from your terminal or allow AI coding agents (Antigravity, Claude Code, Cursor) to read 2FA codes automatically:
+1. Open the app GUI.
+2. Click the **"⚡ Install CLI"** button in the header bar.
+3. The app automatically copies the binary to your user directory, registers it into your user `PATH`, and installs the AI Agent Skill (`SKILL.md`) into your global agent directories (`~/.gemini/antigravity/skills` & `~/.claude/skills`).
+
+---
+
 ## 🚀 How to Run
 
 ### 1. Graphical Interface (GUI)
