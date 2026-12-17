@@ -8,6 +8,8 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+  push: # TEMP: test run only, not part of the PR
+    branches: [ci-test-macos-release]
 
 permissions:
   contents: write # upload release assets
