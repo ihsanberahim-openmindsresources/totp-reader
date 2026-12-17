@@ -28,7 +28,7 @@ A lightweight, standalone, offline Two-Factor Authentication (TOTP) application 
 No build tools or command line knowledge required! Download the pre-compiled binary for your system directly from the [GitHub Releases](https://github.com/ihsanberahim/totp-reader/releases):
 
 - **Windows**: Download `totp-reader-windows-x86_64.zip`, extract, and launch `totp-reader.exe`.
-- **macOS**: No prebuilt download yet. Build `TOTP Reader.app` from source in one command, see [Running on macOS](#-running-on-macos).
+- **macOS**: Download `totp-reader-macos-arm64.tar.gz` (Apple Silicon) or `totp-reader-macos-x86_64.tar.gz` (Intel), extract it, and drag `TOTP Reader.app` into Applications. Releases up to v0.2.0 don't include these yet; for those, build from source (see [Running on macOS](#-running-on-macos)).
 - **Linux**: Download `totp-reader-linux-x86_64.tar.gz`.
 
 ### ⚡ 1-Click CLI & AI Agent Integration
@@ -53,7 +53,8 @@ The script builds a release binary, wraps it in `target/macos/TOTP Reader.app` (
 
 - **CLI on macOS**: click **⚡ Install CLI** in the app (or run `totp-reader --install`), then open a new terminal and use `totp-reader --code` etc. The app and the CLI share the same accounts in `~/Library/Application Support/totp-reader/`.
 - **Without the app bundle**: `cargo run --release` opens the GUI, and `cargo run --release -- --list` runs the CLI.
-- **Copied to another Mac?** The app is not notarized, so Gatekeeper blocks it on first launch. Open it once, then go to **System Settings → Privacy & Security** and click **Open Anyway**.
+- **Downloaded or copied from another Mac?** The app is not notarized, so Gatekeeper blocks it on first launch. Open it once, then go to **System Settings → Privacy & Security** and click **Open Anyway**.
+- **Releases**: publishing a GitHub release runs `.github/workflows/macos-release.yml`, which builds both macOS archives and attaches them to the release. You can also run it by hand from the Actions tab to get the archives without a release.
 
 ---
 
@@ -111,5 +112,5 @@ Requirements: Rust toolchain (already installed).
 ```powershell
 cargo test            # Runs all RFC 6238 unit tests and QR reader tests
 cargo build --release # Produces target\release\totp-reader.exe (target/release/totp-reader on macOS/Linux)
-scripts/build-macos-app.sh  # macOS only: builds target/macos/TOTP Reader.app
+scripts/build-macos-app.sh  # macOS only: builds target/macos/TOTP Reader.app (add --target x86_64-apple-darwin for Intel)
 ```

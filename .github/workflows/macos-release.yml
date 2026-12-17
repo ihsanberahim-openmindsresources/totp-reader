@@ -1,0 +1,73 @@
+name: macOS release build
+
+# Builds "TOTP Reader.app" for Apple Silicon and Intel. When a GitHub release is
+# published, attaches totp-reader-macos-arm64.tar.gz and totp-reader-macos-x86_64.tar.gz
+# to it. Run it by hand (Actions > macOS release build > Run workflow) to get the
+# archives as workflow artifacts without touching any release.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write # upload release assets
+
+jobs:
+  build:
+    name: macOS ${{ matrix.arch }}
+    # Apple Silicon runner; the Intel build is cross-compiled on it.
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: aarch64-apple-darwin
+            arch: arm64
+          - target: x86_64-apple-darwin
+            arch: x86_64
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Rust
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          rustup target add ${{ matrix.target }}
+
+      - name: Run tests
+        if: matrix.arch == 'arm64'
+        run: cargo test
+
+      - name: Build app bundle
+        run: scripts/build-macos-app.sh --target ${{ matrix.target }}
+
+      - name: Check the app
+        run: |
+          APP="target/macos/TOTP Reader.app"
+          BIN="$APP/Contents/MacOS/totp-reader"
+          test "$(lipo -archs "$BIN")" = "${{ matrix.arch }}"
+          codesign --verify --strict "$APP"
+          # Run the CLI against a throwaway home (Intel binary runs under Rosetta).
+          export HOME="$RUNNER_TEMP/home"
+          mkdir -p "$HOME"
+          RUN=("$BIN")
+          if [ "${{ matrix.arch }}" = "x86_64" ]; then RUN=(arch -x86_64 "$BIN"); fi
+          "${RUN[@]}" --add Example user@example.com JBSWY3DPEHPK3PXP
+          "${RUN[@]}" --code Example | grep -Eq '^[0-9]{6}$'
+          test -f "$HOME/Library/Application Support/totp-reader/accounts.json"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: totp-reader-macos-${{ matrix.arch }}
+          path: target/macos/totp-reader-macos-${{ matrix.arch }}.tar.gz
+          if-no-files-found: error
+
+      - name: Attach to release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: >-
+          gh release upload "$TAG"
+          "target/macos/totp-reader-macos-${{ matrix.arch }}.tar.gz"
+          --repo "$GITHUB_REPOSITORY" --clobber

@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Builds "TOTP Reader.app" for macOS, plus a .tar.gz of it ready to share or attach to a release.
 #
-#   scripts/build-macos-app.sh
+#   scripts/build-macos-app.sh                                # for this Mac's CPU
+#   scripts/build-macos-app.sh --target x86_64-apple-darwin   # Intel build (needs: rustup target add ...)
+#   scripts/build-macos-app.sh --target aarch64-apple-darwin  # Apple Silicon build
 #
 # Output: target/macos/TOTP Reader.app
 #         target/macos/totp-reader-macos-<arm64|x86_64>.tar.gz
@@ -18,15 +20,38 @@ APP_NAME="TOTP Reader"
 BIN_NAME="totp-reader"
 BUNDLE_ID="io.github.ihsanberahim.totp-reader"
 VERSION="$(sed -n 's/^version *= *"\(.*\)"/\1/p' Cargo.toml | head -n 1)"
-ARCH="$(uname -m)"
 OUT_DIR="target/macos"
 APP="$OUT_DIR/$APP_NAME.app"
 
-cargo build --release
+TARGET=""
+case "${1:-}" in
+  "") ;;
+  --target)
+    TARGET="${2:?--target needs a target triple, e.g. x86_64-apple-darwin}"
+    ;;
+  *)
+    echo "Usage: $0 [--target <aarch64-apple-darwin|x86_64-apple-darwin>]" >&2
+    exit 2
+    ;;
+esac
+
+if [[ -n "$TARGET" ]]; then
+  case "$TARGET" in
+    aarch64-apple-darwin) ARCH="arm64" ;;
+    x86_64-apple-darwin) ARCH="x86_64" ;;
+    *) echo "Unsupported target: $TARGET" >&2; exit 2 ;;
+  esac
+  cargo build --release --target "$TARGET"
+  BIN_PATH="target/$TARGET/release/$BIN_NAME"
+else
+  ARCH="$(uname -m)"
+  cargo build --release
+  BIN_PATH="target/release/$BIN_NAME"
+fi
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "target/release/$BIN_NAME" "$APP/Contents/MacOS/$BIN_NAME"
+cp "$BIN_PATH" "$APP/Contents/MacOS/$BIN_NAME"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
